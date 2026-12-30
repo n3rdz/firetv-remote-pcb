@@ -20,7 +20,8 @@
 - [x] Funkmodul gewählt: Ebyte E73-2G4M08S1C (docs/schaltplan.md)
 - [x] Schaltungsentwurf und Stückliste (Entwurf)
 - [x] Debug Probe, XIAO und IR-Testmodule bestellt
-- [ ] Schaltplan (KiCad) – Review mit P.
+- [x] Schaltplan KiCad (Entwurf, hardware/kicad/firetv-remote.pdf)
+- [ ] Schaltplan-Review mit P.
 - [ ] Platinenkontur und Tastenpads aus Scans
 - [ ] Layout, Gerber, Stückliste, Bestückungsdaten
 - [ ] Bestellung bei JLCPCB

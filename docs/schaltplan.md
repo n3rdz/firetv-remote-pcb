@@ -1,5 +1,7 @@
 # Schaltungsentwurf Rev 0 (Endform)
 
+> KiCad-Schaltplan: [hardware/kicad/firetv-remote.pdf](../hardware/kicad/firetv-remote.pdf)
+
 Stand: Entwurf vor den Scans. Kontur, Tastenpads und endgültige Pinzuordnung folgen beim Layout.
 
 ## 1. Funkmodul
