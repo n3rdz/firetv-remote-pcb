@@ -42,7 +42,7 @@ Seriellen Monitor mit 115200 Baud öffnen, `help` eingeben.
 1. **Fire TV koppeln:** Fire TV → Einstellungen → Controller & Bluetooth-Geräte → Andere Bluetooth-Geräte →
    Bluetooth-Gerät hinzufügen → „n3rdz Remote“. Blaue LED leuchtet, wenn verbunden.
 2. **Navigation:** `key up`, `key ok`, `key back`, `key home`, `key menu`, `key play_pause`, `hold down 1500`
-3. **Home Assistant:** `ha 1 press`, `ha 1 long`, `ha 1 double` → in HA erscheint ein **BTHome**-Gerät
+3. **Home Assistant:** `battery`, `ha 1 press`, `ha 12 press`, `ha 1 long`, `ha 1 double` → in HA erscheint ein **BTHome**-Gerät
    (Einstellungen → Geräte & Dienste → Entdeckt). Danach siehe `docs/home-assistant.md`.
 4. **IR:** `key vol_up`, `key mute`, `key power` → reagiert der Samsung-TV? Reagiert die Sonos auf die Lautstärke?
 5. **IR anlernen:** `learn on`, Original-Fernbedienung (Sonos/TV) auf den Empfänger richten, Ausgabe notieren, `learn off`.

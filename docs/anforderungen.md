@@ -25,7 +25,7 @@
 ## Firmware
 
 - [ ] BLE-HID-Fernbedienung für Fire TV (Steuerkreuz, OK, Zurück, Home, Menü, Spulen, Play/Pause)
-- [ ] BTHome v2 für Home Assistant, optional AES-verschlüsselt
+- [ ] BTHome v2 für Home Assistant, 12 HA-Tasten (je kurz/lang/doppelt) + Batteriestand, optional AES-verschlüsselt
 - [ ] IR senden: Samsung-Vorlagen + angelernte Codes
 - [ ] IR anlernen über den Empfänger
 - [ ] Keymap pro Taste: kurz / lang / doppelt, mehrere Aktionen je Taste möglich

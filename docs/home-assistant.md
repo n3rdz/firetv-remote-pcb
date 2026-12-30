@@ -9,7 +9,11 @@ Shelly Plug PM Gen3 → Einstellungen → Geräte & Dienste → Shelly → Plug 
 
 Nach dem ersten Tastendruck (`ha 1 press`) erscheint unter **Einstellungen → Geräte & Dienste →
 Entdeckt** ein **BTHome**-Gerät. Hinzufügen und sinnvoll umbenennen, z. B. „Fernbedienung Wohnzimmer“.
-Pro HA-Taste entsteht eine **Ereignis-Entität** (`event.…_button_1` bis `_button_8`).
+Pro HA-Taste entsteht eine **Ereignis-Entität** (`event.…_button_1` bis `_button_12`), dazu
+`sensor.…_battery`. Alle 12 Tasten-Entitäten erscheinen schon beim ersten Druck.
+
+Tipp: Entitäten nach ihrer Funktion umbenennen, z. B. `event.fernbedienung_mikrofon`.
+In Automationen gibt es außerdem **Geräte-Auslöser** („Button 1 long press“) direkt in der Oberfläche.
 
 ## Standardzuordnung
 
@@ -18,7 +22,7 @@ Pro HA-Taste entsteht eine **Ereignis-Entität** (`event.…_button_1` bis `_but
 | Mikrofon | 1 |
 | App 1 – 4 | 2 – 5 |
 | Guide | 6 |
-| (frei) | 7 – 8 |
+| (frei, im Webinterface jeder Taste zuweisbar) | 7 – 12 |
 
 Jede Taste kann `press`, `long_press` und `double_press` senden.
 

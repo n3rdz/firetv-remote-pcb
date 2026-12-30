@@ -18,13 +18,15 @@ int main() {
   uint8_t ev[HA_BUTTON_COUNT] = { 0 };
   ev[2] = EV_LONG;
   uint8_t buf[32];
-  uint8_t n = bthomeBuild(buf, 7, 100, ev, HA_BUTTON_COUNT);
-  assert(n == 7 + 2 * HA_BUTTON_COUNT);
+  uint8_t n = bthomeBuildButtons(buf, 7, ev, HA_BUTTON_COUNT);
+  assert(HA_BUTTON_COUNT == 12 && n == 5 + 2 * HA_BUTTON_COUNT);
   assert(buf[0] == 0xD2 && buf[1] == 0xFC && buf[2] == 0x44);
-  assert(buf[3] == 0x00 && buf[4] == 7 && buf[5] == 0x01 && buf[6] == 100);
-  assert(buf[7] == 0x3A && buf[8] == 0 && buf[11] == 0x3A && buf[12] == EV_LONG);
-  // Gesamtes Advertising: Flags (3) + Service-Daten (2 + n) muss <= 31 sein
-  assert(3 + 2 + n <= 31);
+  assert(buf[3] == 0x00 && buf[4] == 7);
+  assert(buf[5] == 0x3A && buf[6] == 0 && buf[9] == 0x3A && buf[10] == EV_LONG);
+  // Werbepaket ohne Flags: AD-Kopf (2) + Service-Daten muss <= 31 sein
+  assert(2 + n <= 31);
+  n = bthomeBuildBattery(buf, 8, 87);
+  assert(n == 7 && buf[4] == 8 && buf[5] == 0x01 && buf[6] == 87);
 
   // --- Keymap ---
   KeyMapEntry m[K_COUNT];

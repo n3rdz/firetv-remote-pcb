@@ -18,3 +18,6 @@ Datum: · Firmware: 0.1.0
 | 12 | IR-Codes angelernt (Gerät, Taste, Protokoll, Adresse, Befehl) | | |
 | 13 | Webinterface verbindet, liest und speichert Belegung | | |
 | 14 | IR-Reichweite (m) mit/ohne MOSFET | | |
+| 15 | Alle 12 HA-Tasten + Batteriestand kommen an (`ha 12 press`, `battery`) | | |
+| 16 | Mehr als 12 HA-Tasten: erweiterte Werbung (BT 5) über Shelly empfangbar? | | |
+| 17 | Mehr als 12 HA-Tasten: zweite BTHome-Identität neben Fire-TV-Verbindung stabil? | | |

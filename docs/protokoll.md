@@ -20,7 +20,7 @@ Eine Aktion = 4 Byte, ein Tasteneintrag = 3 Aktionen = 12 Byte.
 | Byte | Feld | Bedeutung |
 |---|---|---|
 | 0 | `type` | 0 keine · 1 HID-Taste · 2 HID-Consumer · 3 IR Samsung · 4 IR NEC · 5 Home Assistant |
-| 1 | `p1` | IR: Befehl · HA: Tastenindex (0–7) |
+| 1 | `p1` | IR: Befehl · HA: Tastenindex (0–11) |
 | 2–3 | `p2` (LE) | HID: Code · IR: Adresse · HA: BTHome-Ereignis |
 
 Datei im Flash: `/keymap.bin` = `'K' 'M' 0x01 0x15` + 21 × 12 Byte.
@@ -63,15 +63,27 @@ Datei im Flash: `/keymap.bin` = `'K' 'M' 0x01 0x15` + 21 × 12 Byte.
 
 Service-Daten, UUID `0xFCD2`, unverschlüsselt, Geräteinfo `0x44` (Version 2, ereignisbasiert).
 
+Tastenpaket (bei jedem Druck):
+
 ```
-D2 FC | 44 | 00 <paket-id> | 01 <batterie %> | 3A <ev Taste1> | 3A <ev Taste2> | … (8×)
+D2 FC | 44 | 00 <paket-id> | 3A <ev Taste1> | 3A <ev Taste2> | … (12×)
+```
+
+Batteriepaket (stündlich):
+
+```
+D2 FC | 44 | 00 <paket-id> | 01 <batterie %>
 ```
 
 Ereignisse: `00` keins · `01` press · `02` double_press · `03` triple_press · `04` long_press ·
 `05` long_double_press · `06` long_triple_press · `80` hold_press.
 
 Ein Ereignis wird 1 s lang alle 20 ms gesendet; HA verwirft Wiederholungen anhand der Paket-ID.
-Mit 8 Tasten ist das Werbepaket 28 Byte groß (Grenze 31). Der Gerätename steht in der Scan-Antwort.
+Mit 12 Tasten ist das Werbepaket genau 31 Byte groß (Grenze). Dafür entfallen dort die Flags
+(bei nicht verbindbarer Werbung erlaubt) und der Batteriewert. Der Gerätename steht in der Scan-Antwort.
+
+Mehr als 12 HA-Tasten bräuchten erweiterte Werbung (Bluetooth 5) oder eine zweite BTHome-Identität –
+beides wird im Testaufbau geprüft (siehe `docs/testprotokoll.md`).
 
 ## 3. Konfigurations-Service (GATT)
 

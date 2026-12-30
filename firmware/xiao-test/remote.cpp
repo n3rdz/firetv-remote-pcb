@@ -96,10 +96,19 @@ void hidUp(const Action& a) {
 void bthomeSend(uint8_t idx, uint8_t ev) {
   uint8_t events[HA_BUTTON_COUNT] = { 0 };
   events[idx] = ev;
-  bthomeLen = bthomeBuild(bthomeBuf, ++bthomePacketId, 100 /* TODO Batterie messen */, events, HA_BUTTON_COUNT);
+  bthomeLen = bthomeBuildButtons(bthomeBuf, ++bthomePacketId, events, HA_BUTTON_COUNT);
   bthomeUntil = millis() + BTHOME_ADV_MS;
   advDirty = true;
   Serial.printf("> BTHome Taste %u Ereignis 0x%02X (Paket %u)\n", idx + 1, ev, bthomePacketId);
+}
+
+uint32_t lastBatteryReport = 0;
+void bthomeSendBattery() {
+  if (bthomeUntil) return;  // laufendes Tastenereignis nicht überschreiben
+  bthomeLen = bthomeBuildBattery(bthomeBuf, ++bthomePacketId, 100 /* TODO Batterie messen */);
+  bthomeUntil = millis() + BTHOME_ADV_MS;
+  advDirty = true;
+  lastBatteryReport = millis();
 }
 
 void runTap(const Action& a) {
@@ -165,8 +174,8 @@ void applyAdvertising() {
   adv.restartOnDisconnect(false);
 
   if (bthomeUntil) {
+    // ohne Flags (bei nicht verbindbarer Werbung erlaubt) -> 31 Byte für 12 Tasten
     adv.setType(BLE_GAP_ADV_TYPE_NONCONNECTABLE_SCANNABLE_UNDIRECTED);
-    adv.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
     adv.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, bthomeBuf, bthomeLen);
     Bluefruit.ScanResponse.addName();
     adv.setInterval(32, 32);   // 20 ms
@@ -319,7 +328,8 @@ void printHelp() {
     "Befehle:\n"
     "  key <name> [short|long|double]  Taste wie belegt auslösen\n"
     "  hold <name> <ms>                 Taste gedrückt halten (z. B. scrollen)\n"
-    "  ha <1-8> [press|double|long]     BTHome-Ereignis senden\n"
+    "  ha <1-12> [press|double|long]    BTHome-Ereignis senden\n"
+    "  battery                          Batteriestand an HA senden\n"
     "  ir <adresse> <befehl>            Samsung-IR senden, z. B. ir 0x0707 0x07\n"
     "  nec <adresse> <befehl>           NEC-IR senden\n"
     "  learn on|off                     IR-Anlernen\n"
@@ -364,7 +374,7 @@ void handleLine(char* line) {
   }
   else if (!strcmp(cmd, "ha") && a1) {
     int idx = atoi(a1) - 1;
-    if (idx < 0 || idx >= HA_BUTTON_COUNT) { Serial.println("! Taste 1-8"); return; }
+    if (idx < 0 || idx >= HA_BUTTON_COUNT) { Serial.println("! Taste 1-12"); return; }
     bthomeSend(idx, evByName(a2));
   }
   else if ((!strcmp(cmd, "ir") || !strcmp(cmd, "nec")) && a1 && a2) {
@@ -373,6 +383,7 @@ void handleLine(char* line) {
     irSend(a);
     Serial.println("> IR gesendet");
   }
+  else if (!strcmp(cmd, "battery")) { bthomeSendBattery(); Serial.println("> Batteriestand gesendet"); }
   else if (!strcmp(cmd, "learn") && a1) setLearning(!strcmp(a1, "on"));
   else if (!strcmp(cmd, "config") && a1) setConfigMode(!strcmp(a1, "on"));
   else if (!strcmp(cmd, "map")) printKeymap();
@@ -489,6 +500,7 @@ void loop() {
     irSend(irRepeatAction); irLastSend = now;
   }
   if (bthomeUntil && (int32_t)(now - bthomeUntil) >= 0) { bthomeUntil = 0; advDirty = true; }
+  if (!bthomeUntil && (lastBatteryReport == 0 || now - lastBatteryReport >= BATTERY_REPORT_MS)) bthomeSendBattery();
   if (configMode && (int32_t)(now - configModeUntil) >= 0) setConfigMode(false);
   if (advDirty) applyAdvertising();
   delay(2);

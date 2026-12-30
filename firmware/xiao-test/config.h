@@ -27,5 +27,6 @@
 #define DOUBLE_GAP_MS    300   // max. Pause zwischen zwei Klicks für "doppelt"
 #define IR_REPEAT_MS     110   // Wiederholrate IR bei gehaltener Taste
 #define BTHOME_ADV_MS    1000  // so lange wird ein BTHome-Ereignis gesendet
+#define BATTERY_REPORT_MS 3600000UL // Batteriestand stündlich an HA
 #define CONFIG_COMBO_MS  5000  // Zurück + Home so lange halten => Konfigmodus
 #define CONFIG_MODE_MS   300000 // Konfigmodus endet nach 5 min automatisch

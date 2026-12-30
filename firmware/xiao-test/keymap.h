@@ -65,7 +65,7 @@ struct KeyMapEntry {
 static_assert(sizeof(Action) == 4, "Action muss 4 Byte groß sein");
 static_assert(sizeof(KeyMapEntry) == 12, "KeyMapEntry muss 12 Byte groß sein");
 
-static const uint8_t HA_BUTTON_COUNT = 8;  // Anzahl BTHome-Tasten in HA
+static const uint8_t HA_BUTTON_COUNT = 12; // Anzahl BTHome-Tasten in HA (Grenze: 31-Byte-Werbepaket)
 
 inline Action act(uint8_t type, uint8_t p1, uint16_t p2) { Action a; a.type = type; a.p1 = p1; a.p2 = p2; return a; }
 inline Action none() { return act(A_NONE, 0, 0); }
