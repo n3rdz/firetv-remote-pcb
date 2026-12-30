@@ -1,0 +1,25 @@
+# Roadmap
+
+## Phase 0 – Grundlagen
+- [x] Anforderungen festlegen
+- [x] Empfang: Shelly Plug PM Gen3, Bluetooth-Scanmodus „Auto“ in HA
+- [ ] Scans: Platine (beide Seiten) + Gummimatte von unten, 600 dpi, mit Lineal → `docs/scans/`
+- [ ] Messungen: Platinendicke, Außenmaße, Löcher/Clips, Batteriekontakte, IR-Fenster → `docs/messungen.md`
+- [ ] Testaufbau bestellen: Seeed XIAO nRF52840, IR-LED 940 nm, IR-Empfänger (TSOP38238/VS1838B)
+
+## Phase 1 – Testaufbau (XIAO)
+- [ ] Pairing als BLE-Fernbedienung am Fire TV 4K Max
+- [ ] Steuerkreuz / OK / Zurück / Home / Menü / Medientasten testen
+- [ ] BTHome-Pakete kommen über Shelly in HA an
+- [ ] IR: Samsung-Codes senden, Sonos-Reaktion prüfen, Codes anlernen
+
+## Phase 2 – Hardware
+- [ ] Schaltplan (KiCad) – Review mit P.
+- [ ] Platinenkontur und Tastenpads aus Scans
+- [ ] Layout, Gerber, Stückliste, Bestückungsdaten
+- [ ] Bestellung bei JLCPCB
+
+## Phase 3 – Firmware & Webinterface
+- [ ] Keymap-Engine, Flash-Speicher, DFU
+- [ ] Konfigurations-GATT-Service
+- [ ] Webinterface (Web Bluetooth)

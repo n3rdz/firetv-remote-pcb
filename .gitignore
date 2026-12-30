@@ -1,0 +1,9 @@
+# KiCad
+*-backups/
+*.kicad_prl
+fp-info-cache
+# Build
+build/
+_build/
+node_modules/
+.DS_Store
