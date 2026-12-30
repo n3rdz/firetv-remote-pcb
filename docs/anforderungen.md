@@ -18,7 +18,11 @@
 - [ ] Versorgung aus 2× AAA (ca. 2,0–3,2 V), direkt ohne Spannungsregler
 - [ ] Pufferkondensator für IR-Pulse
 - [ ] Kontaktflächen für Gummimatte in ENIG (vergoldet)
-- [ ] SWD-Programmierpads für das erste Flashen
+- [ ] SWD-Programmierpads für das erste Flashen (Raspberry Pi Debug Probe)
+- [ ] UART-Pads (TX, RX, GND) für Updates per USB-Seriell-Adapter
+- [ ] Testpads (VBAT, VDD, IR-Gate, IR-Empfänger) und einige freie GPIOs auf Pads
+- [ ] Bestückungsoptionen: zweiter LED-Widerstand, optionaler 32-kHz-Quarz
+- [ ] Rev 0 direkt in Endform (Originalgehäuse), siehe docs/schaltplan.md
 - [ ] Status-LED (sofern im Original vorhanden / Platz)
 - [ ] Bestückung durch JLCPCB (Bauteile aus deren Bibliothek)
 

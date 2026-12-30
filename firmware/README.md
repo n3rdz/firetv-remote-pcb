@@ -7,21 +7,21 @@
 | Teil | Hinweis |
 |---|---|
 | Seeed XIAO nRF52840 | die normale Version, nicht „Sense“ nötig |
-| IR-LED 940 nm (z. B. TSAL6200) | + 100 Ω für kurze Distanz, für volle Reichweite zusätzlich N-MOSFET (z. B. 2N7000/AO3400) und ca. 10 Ω |
-| IR-Empfänger 38 kHz (TSOP38238 oder VS1838B) | |
-| 8 Taster, Steckbrett, Kabel | optional – alles geht auch über den seriellen Monitor |
+| IR-Sender- und IR-Empfänger-Modul (38 kHz, Arduino-Set, Pins DAT/VCC/GND) | Reichweite ohne Treiber ca. 1–2 m, zum Testen ausreichend |
+| Raspberry Pi Debug Probe | erst für die eigene Platine nötig |
+| Steckbrücken | optional – Tasten lassen sich auch mit einer Brücke gegen GND auslösen |
 
 ### Verdrahtung
 
 | XIAO | an |
 |---|---|
-| D0 | IR-LED Anode über 100 Ω (Kathode an GND) – bzw. Gate des MOSFET |
-| D1 | IR-Empfänger OUT |
-| D2 | IR-Empfänger VCC (wird nur im Anlernmodus eingeschaltet) |
-| GND | IR-Empfänger GND, IR-LED Kathode, alle Taster |
-| D3 … D10 | Taster gegen GND: Hoch, Runter, Links, Rechts, OK, Zurück, Home, App1 |
+| D0 | IR-Sender DAT |
+| D1 | IR-Empfänger DAT |
+| 3V3 | IR-Sender VCC und IR-Empfänger VCC (Empfänger-Modul hat eine Kontroll-LED, daher nicht an D2) |
+| GND | GND beider Module |
+| D3 … D10 | Tasten: Brücke gegen GND = Druck (Hoch, Runter, Links, Rechts, OK, Zurück, Home, App1) |
 
-IR-LED mit MOSFET (volle Reichweite): 3V3 → 10 Ω → LED → Drain, Source → GND, Gate ← D0.
+Achtung: Die Pin-Reihenfolge ist auf den Modulen unterschiedlich – nach Beschriftung verdrahten.
 
 ### Flashen ohne eigene Toolchain
 

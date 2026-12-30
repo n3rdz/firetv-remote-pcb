@@ -16,7 +16,10 @@
 - [ ] BTHome-Pakete kommen über Shelly in HA an
 - [ ] IR: Samsung-Codes senden, Sonos-Reaktion prüfen, Codes anlernen
 
-## Phase 2 – Hardware
+## Phase 2 – Hardware (Rev 0 = Endform)
+- [x] Funkmodul gewählt: Ebyte E73-2G4M08S1C (docs/schaltplan.md)
+- [x] Schaltungsentwurf und Stückliste (Entwurf)
+- [x] Debug Probe, XIAO und IR-Testmodule bestellt
 - [ ] Schaltplan (KiCad) – Review mit P.
 - [ ] Platinenkontur und Tastenpads aus Scans
 - [ ] Layout, Gerber, Stückliste, Bestückungsdaten

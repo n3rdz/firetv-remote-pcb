@@ -1,5 +1,7 @@
 # Hardware-Konzept (vor den Scans)
 
+> Weiter ausgearbeitet in [schaltplan.md](schaltplan.md) – dort stehen Modulwahl, Teilschaltungen und Stückliste.
+
 Alles hier ist vorläufig. Kontur, Tastenpositionen, Platinendicke und Bauhöhen kommen aus den Scans.
 
 ## Blockschaltbild

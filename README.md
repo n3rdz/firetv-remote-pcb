@@ -14,6 +14,7 @@ Phase 0/1 – Test-Firmware und Webinterface fertig, warten auf Testaufbau und S
 | [docs/roadmap.md](docs/roadmap.md) | Phasen und Stand |
 | [docs/protokoll.md](docs/protokoll.md) | Keymap-, BTHome- und Konfigurationsprotokoll |
 | [docs/hardware-konzept.md](docs/hardware-konzept.md) | Hardware-Konzept und Bauteilkandidaten |
+| [docs/schaltplan.md](docs/schaltplan.md) | Schaltungsentwurf Rev 0, Modulwahl, Stückliste |
 | [docs/home-assistant.md](docs/home-assistant.md) | Einrichtung und Beispiel-Automation |
 | [firmware/README.md](firmware/README.md) | Testaufbau, Verdrahtung, Flashen, Testplan |
 | [docs/testprotokoll.md](docs/testprotokoll.md) | Vorlage für die Testergebnisse |
