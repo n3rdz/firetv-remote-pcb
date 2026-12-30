@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fernbedienung – Tastenbelegung</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --card: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e2e1dc;
+    --accent: #2f6f5e; --accent-text: #ffffff; --warn: #9a5b13; --err: #a33a2b;
+    --ftv: #e9f2ef; --ir: #f6eedf; --ha: #e6eef8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --card: #1f1f1d; --text: #ecebe6; --muted: #9c9b94; --line: #33322f;
+      --accent: #5fb39b; --accent-text: #0e1513; --ftv: #1f2d29; --ir: #2e281e; --ha: #1e2733; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 20px 24px 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  h1 { font-size: 20px; margin: 0; font-weight: 650; }
+  .status { font-size: 13px; color: var(--muted); }
+  .status b { color: var(--text); font-weight: 600; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px 12px; }
+  button, select, input { font: inherit; color: inherit; }
+  button { border: 1px solid var(--line); background: var(--card); padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  .notice { margin: 0 24px 12px; padding: 10px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); font-size: 14px; }
+  .notice.warn { border-color: var(--warn); }
+  main { padding: 0 24px 40px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.key { font-weight: 600; white-space: nowrap; width: 1%; }
+  .slot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px; border-radius: 8px; min-height: 40px; }
+  .slot.t1, .slot.t2 { background: var(--ftv); } .slot.t3, .slot.t4 { background: var(--ir); } .slot.t5 { background: var(--ha); }
+  .slot select, .slot input { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 4px 6px; }
+  .slot input { width: 74px; font-family: ui-monospace, monospace; }
+  .slot .mini { padding: 3px 8px; font-size: 13px; }
+  .dirty td.key::after { content: " •"; color: var(--accent); }
+  #log { margin-top: 16px; font: 12px/1.5 ui-monospace, monospace; color: var(--muted); white-space: pre-wrap; max-height: 160px; overflow: auto; }
+  @media (max-width: 800px) { thead { display: none; } tr, td { display: block; } td.key { width: auto; padding-bottom: 0; }
+    td[data-slot]::before { content: attr(data-slot); display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fernbedienung – Tastenbelegung</h1>
+  <div class="status" id="status">Nicht verbunden</div>
+</header>
+<div class="bar">
+  <button class="primary" id="btnConnect">Verbinden</button>
+  <button id="btnWrite" disabled>Auf Fernbedienung speichern</button>
+  <button id="btnDefaults">Standardbelegung</button>
+  <button id="btnExport">Exportieren</button>
+  <button id="btnImport">Importieren</button>
+  <input type="file" id="fileImport" accept=".json,application/json" hidden>
+</div>
+<div class="notice" id="hint">
+  Fernbedienung in den <b>Konfigmodus</b> bringen: <b>Zurück + Home 5 Sekunden</b> halten.
+  Ohne Verbindung kannst du die Belegung trotzdem bearbeiten und als Datei exportieren.
+</div>
+<main>
+  <table>
+    <thead><tr><th>Taste</th><th>Kurz</th><th>Lang</th><th>Doppelt</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="log"></div>
+</main>
+
+<script>
+"use strict";
+// ---- Datenmodell (muss zu firmware/xiao-test/keymap.h passen) ------------------
+const KEYS = ["power","mic","up","down","left","right","ok","back","home","menu","rewind","play_pause",
+  "fast_forward","vol_up","vol_down","mute","app1","app2","app3","app4","guide"];
+const KEY_LABELS = { power:"Ein/Aus", mic:"Mikrofon", up:"Hoch", down:"Runter", left:"Links", right:"Rechts",
+  ok:"OK", back:"Zurück", home:"Home", menu:"Menü", rewind:"Zurückspulen", play_pause:"Play/Pause",
+  fast_forward:"Vorspulen", vol_up:"Lauter", vol_down:"Leiser", mute:"Stumm", app1:"App 1", app2:"App 2",
+  app3:"App 3", app4:"App 4", guide:"Guide" };
+const SLOTS = ["short","long","double"], SLOT_LABELS = ["Kurz","Lang","Doppelt"];
+const T = { NONE:0, HID_KEY:1, HID_CONS:2, IR_SAMSUNG:3, IR_NEC:4, HA:5 };
+const HA_COUNT = 8;
+
+const FTV = [ // [Bezeichnung, Typ, Code]
+  ["Hoch",T.HID_KEY,0x52],["Runter",T.HID_KEY,0x51],["Links",T.HID_KEY,0x50],["Rechts",T.HID_KEY,0x4F],
+  ["OK",T.HID_KEY,0x28],["Zurück",T.HID_CONS,0x224],["Home",T.HID_CONS,0x223],["Menü",T.HID_CONS,0x40],
+  ["Play/Pause",T.HID_CONS,0xCD],["Vorspulen",T.HID_CONS,0xB3],["Zurückspulen",T.HID_CONS,0xB4],
+  ["Lauter (HID)",T.HID_CONS,0xE9],["Leiser (HID)",T.HID_CONS,0xEA],["Stumm (HID)",T.HID_CONS,0xE2] ];
+const IR_PRESETS = [["Samsung Ein/Aus",T.IR_SAMSUNG,0x0707,0x02],["Samsung Lauter",T.IR_SAMSUNG,0x0707,0x07],
+  ["Samsung Leiser",T.IR_SAMSUNG,0x0707,0x0B],["Samsung Stumm",T.IR_SAMSUNG,0x0707,0x0F]];
+const HA_EVENTS = [[1,"press"],[2,"double_press"],[3,"triple_press"],[4,"long_press"],[0x80,"hold_press"]];
+
+const A = (type=0,p1=0,p2=0) => ({ type, p1, p2 });
+function defaults() {
+  const m = {}; KEYS.forEach(k => m[k] = [A(),A(),A()]);
+  const f = (k,t,c) => m[k][0] = A(t,0,c);
+  f("up",1,0x52); f("down",1,0x51); f("left",1,0x50); f("right",1,0x4F); f("ok",1,0x28);
+  f("back",2,0x224); f("home",2,0x223); f("menu",2,0x40); f("rewind",2,0xB4); f("play_pause",2,0xCD); f("fast_forward",2,0xB3);
+  m.power[0]=A(3,0x02,0x0707); m.vol_up[0]=A(3,0x07,0x0707); m.vol_down[0]=A(3,0x0B,0x0707); m.mute[0]=A(3,0x0F,0x0707);
+  ["mic","app1","app2","app3","app4","guide"].forEach((k,i) => m[k] = [A(5,i,1),A(5,i,4),A(5,i,2)]);
+  return m;
+}
+let map = defaults();
+const dirty = new Set();
+
+// ---- Darstellung --------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const hex = (n, w) => "0x" + n.toString(16).toUpperCase().padStart(w, "0");
+const parseNum = s => { const n = Number(String(s).trim()); return Number.isFinite(n) ? n : NaN; };
+
+function opt(sel, value, label, selected) {
+  const o = document.createElement("option"); o.value = value; o.textContent = label; if (selected) o.selected = true; sel.append(o); return o;
+}
+
+function renderSlot(key, si) {
+  const a = map[key][si];
+  const div = document.createElement("div");
+  div.className = "slot t" + a.type;
+  const typeSel = document.createElement("select");
+  const group = a.type === T.HID_KEY || a.type === T.HID_CONS ? "ftv" : a.type === T.IR_SAMSUNG || a.type === T.IR_NEC ? "ir" : a.type === T.HA ? "ha" : "none";
+  [["none","–"],["ftv","Fire TV"],["ir","IR"],["ha","Home Assistant"]].forEach(([v,l]) => opt(typeSel, v, l, v === group));
+  typeSel.onchange = () => {
+    const v = typeSel.value;
+    set(key, si, v === "ftv" ? A(T.HID_KEY,0,0x52) : v === "ir" ? A(T.IR_SAMSUNG,0x07,0x0707) : v === "ha" ? A(T.HA,0,1) : A());
+  };
+  div.append(typeSel);
+
+  if (group === "ftv") {
+    const s = document.createElement("select");
+    let found = false;
+    FTV.forEach(([l,t,c], i) => { const sel = t === a.type && c === a.p2; found ||= sel; opt(s, i, l, sel); });
+    if (!found) opt(s, "custom", `Code ${hex(a.p2,4)}`, true);
+    s.onchange = () => { if (s.value !== "custom") { const [,t,c] = FTV[s.value]; set(key, si, A(t,0,c)); } };
+    div.append(s);
+  } else if (group === "ir") {
+    const proto = document.createElement("select");
+    opt(proto, T.IR_SAMSUNG, "Samsung", a.type === T.IR_SAMSUNG); opt(proto, T.IR_NEC, "NEC", a.type === T.IR_NEC);
+    proto.onchange = () => set(key, si, A(+proto.value, a.p1, a.p2));
+    const addr = document.createElement("input"); addr.value = hex(a.p2,4); addr.title = "Adresse";
+    const cmd = document.createElement("input"); cmd.value = hex(a.p1,2); cmd.title = "Befehl";
+    const commit = () => { const ad = parseNum(addr.value), c = parseNum(cmd.value);
+      if (ad >= 0 && ad <= 0xFFFF && c >= 0 && c <= 0xFF) set(key, si, A(+proto.value, c, ad)); else render(); };
+    addr.onchange = commit; cmd.onchange = commit;
+    const preset = document.createElement("select");
+    opt(preset, "", "Vorlage…", true);
+    IR_PRESETS.forEach(([l], i) => opt(preset, i, l));
+    preset.onchange = () => { if (preset.value !== "") { const [,t,ad,c] = IR_PRESETS[preset.value]; set(key, si, A(t,c,ad)); } };
+    const learn = document.createElement("button"); learn.className = "mini"; learn.textContent = "Anlernen";
+    learn.disabled = !connected(); learn.onclick = () => learnIr(key, si);
+    div.append(proto, addr, cmd, preset, learn);
+  } else if (group === "ha") {
+    const btn = document.createElement("select");
+    for (let i = 0; i < HA_COUNT; i++) opt(btn, i, `Taste ${i + 1}`, i === a.p1);
+    const ev = document.createElement("select");
+    HA_EVENTS.forEach(([c,l]) => opt(ev, c, l, c === a.p2));
+    btn.onchange = ev.onchange = () => set(key, si, A(T.HA, +btn.value, +ev.value));
+    div.append(btn, ev);
+  }
+  if (group !== "none" && connected()) {
+    const test = document.createElement("button"); test.className = "mini"; test.textContent = "Testen";
+    test.onclick = () => testAction(key, si); div.append(test);
+  }
+  return div;
+}
+
+function render() {
+  const tb = $("rows"); tb.innerHTML = "";
+  KEYS.forEach(k => {
+    const tr = document.createElement("tr"); if (dirty.has(k)) tr.className = "dirty";
+    const th = document.createElement("td"); th.className = "key"; th.textContent = KEY_LABELS[k]; tr.append(th);
+    for (let si = 0; si < 3; si++) { const td = document.createElement("td"); td.dataset.slot = SLOT_LABELS[si]; td.append(renderSlot(k, si)); tr.append(td); }
+    tb.append(tr);
+  });
+  $("btnWrite").disabled = !connected();
+}
+
+function set(key, si, a) { map[key][si] = a; dirty.add(key); render(); }
+function log(msg) { const l = $("log"); l.textContent += new Date().toLocaleTimeString() + "  " + msg + "\n"; l.scrollTop = l.scrollHeight; }
+
+// ---- Web Bluetooth (docs/protokoll.md) ---------------------------------------
+const uuid = n => `f7e1${n}-5c3b-4f8e-9a27-6b1d2c3e4f50`;
+const SVC = uuid("0001"), CMD = uuid("0002"), RESP = uuid("0003"), INFO = uuid("0004");
+let dev = null, cmdChr = null, waiters = [], learnTarget = null;
+const connected = () => !!(dev && dev.gatt.connected && cmdChr);
+
+function onNotify(e) {
+  const d = new Uint8Array(e.target.value.buffer);
+  if (d[0] === 0x84 && learnTarget) {
+    const [key, si] = learnTarget; learnTarget = null;
+    sendCmd([0x04, 0]).catch(() => {});
+    if (d[1] === T.IR_SAMSUNG || d[1] === T.IR_NEC) {
+      set(key, si, A(d[1], d[2], d[3] | (d[4] << 8)));
+      log(`IR angelernt: ${d[1] === 3 ? "Samsung" : "NEC"} Adresse ${hex(d[3] | (d[4] << 8),4)} Befehl ${hex(d[2],2)}`);
+    } else log("IR empfangen, Protokoll wird noch nicht unterstützt");
+    return;
+  }
+  const w = waiters.shift(); if (w) w(d);
+}
+
+function sendCmd(bytes) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { waiters = waiters.filter(x => x !== done); reject(new Error("Keine Antwort")); }, 3000);
+    const done = d => { clearTimeout(timer); resolve(d); };
+    waiters.push(done);
+    cmdChr.writeValueWithResponse(new Uint8Array(bytes)).catch(err => { clearTimeout(timer); waiters = waiters.filter(x => x !== done); reject(err); });
+  });
+}
+const ok = d => { if (d[0] !== 0x82 || d[2] !== 0) throw new Error("Befehl abgelehnt (" + Array.from(d).join(",") + ")"); };
+
+async function connect() {
+  if (!navigator.bluetooth) {
+    alert("Dieser Browser kann kein Web Bluetooth. Bitte Chrome oder Edge am PC/Android nutzen, auf dem iPhone die App „Bluefy“.");
+    return;
+  }
+  try {
+    dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "n3rdz" }, { services: [SVC] }], optionalServices: [SVC] });
+    dev.addEventListener("gattserverdisconnected", () => { cmdChr = null; $("status").textContent = "Verbindung getrennt"; render(); });
+    $("status").textContent = "Verbinde…";
+    const server = await dev.gatt.connect();
+    const svc = await server.getPrimaryService(SVC);
+    cmdChr = await svc.getCharacteristic(CMD);
+    const resp = await svc.getCharacteristic(RESP);
+    resp.addEventListener("characteristicvaluechanged", onNotify);
+    await resp.startNotifications();
+    const info = new Uint8Array((await (await svc.getCharacteristic(INFO)).readValue()).buffer);
+    $("status").innerHTML = `Verbunden mit <b>${dev.name || "Fernbedienung"}</b> · Firmware ${info[0]}.${info[1]}.${info[2]}`;
+    $("hint").style.display = "none";
+    await readAll();
+  } catch (err) {
+    log("Verbindung fehlgeschlagen: " + err.message);
+    $("status").textContent = "Nicht verbunden";
+  }
+  render();
+}
+
+async function readAll() {
+  for (let i = 0; i < KEYS.length; i++) {
+    const d = await sendCmd([0x03, i]);
+    if (d[0] !== 0x81) throw new Error("Unerwartete Antwort beim Lesen");
+    const v = new DataView(d.buffer, 2);
+    map[KEYS[i]] = [0,1,2].map(s => A(v.getUint8(s*4), v.getUint8(s*4+1), v.getUint16(s*4+2, true)));
+  }
+  dirty.clear();
+  log("Belegung von der Fernbedienung gelesen");
+}
+
+async function writeAll() {
+  $("btnWrite").disabled = true;
+  try {
+    for (const key of KEYS) {
+      const i = KEYS.indexOf(key);
+      for (let s = 0; s < 3; s++) { const a = map[key][s]; ok(await sendCmd([0x01, i, s, a.type, a.p1, a.p2 & 0xFF, a.p2 >> 8])); }
+    }
+    ok(await sendCmd([0x02]));
+    dirty.clear(); log("Gespeichert ✓");
+  } catch (err) { log("Fehler beim Speichern: " + err.message); }
+  render();
+}
+
+async function testAction(key, si) {
+  try {
+    const i = KEYS.indexOf(key), a = map[key][si];
+    ok(await sendCmd([0x01, i, si, a.type, a.p1, a.p2 & 0xFF, a.p2 >> 8]));  // aktuelle Einstellung übertragen
+    ok(await sendCmd([0x06, i, si])); log(`Getestet: ${KEY_LABELS[key]} / ${SLOT_LABELS[si]}`);
+  } catch (err) { log("Test fehlgeschlagen: " + err.message); }
+}
+
+async function learnIr(key, si) {
+  try { learnTarget = [key, si]; ok(await sendCmd([0x04, 1]));
+    log(`Anlernen für ${KEY_LABELS[key]} / ${SLOT_LABELS[si]}: Original-Fernbedienung auf die Fernbedienung richten und Taste drücken…`);
+  } catch (err) { learnTarget = null; log("Anlernen fehlgeschlagen: " + err.message); }
+}
+
+// ---- Export / Import (JSON wie firmware `map`) -------------------------------
+function toJson() {
+  const keys = {};
+  KEYS.forEach(k => { keys[k] = {}; SLOTS.forEach((s, si) => { const a = map[k][si]; keys[k][s] =
+    a.type === 0 ? null : a.type === 1 ? { type:"hid_key", code:a.p2 } : a.type === 2 ? { type:"hid_consumer", code:a.p2 } :
+    a.type === 3 || a.type === 4 ? { type:"ir", protocol: a.type === 3 ? "samsung" : "nec", address:a.p2, command:a.p1 } :
+    { type:"ha", button:a.p1 + 1, event:a.p2 }; }); });
+  return { version: 1, keys };
+}
+function fromJson(j) {
+  if (!j || j.version !== 1 || typeof j.keys !== "object") throw new Error("Unbekanntes Format");
+  const m = defaults();
+  KEYS.forEach(k => { const e = j.keys[k]; if (!e) return; SLOTS.forEach((s, si) => { const x = e[s];
+    m[k][si] = !x ? A() : x.type === "hid_key" ? A(1,0,x.code) : x.type === "hid_consumer" ? A(2,0,x.code) :
+      x.type === "ir" ? A(x.protocol === "nec" ? 4 : 3, x.command, x.address) :
+      x.type === "ha" ? A(5, Math.min(HA_COUNT, Math.max(1, x.button)) - 1, x.event) : A(); }); });
+  return m;
+}
+
+$("btnConnect").onclick = connect;
+$("btnWrite").onclick = writeAll;
+$("btnDefaults").onclick = () => { if (confirm("Standardbelegung laden? Nicht gespeicherte Änderungen gehen verloren.")) { map = defaults(); KEYS.forEach(k => dirty.add(k)); render(); } };
+$("btnExport").onclick = () => {
+  const blob = new Blob([JSON.stringify(toJson(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "tastenbelegung.json"; a.click(); URL.revokeObjectURL(a.href);
+};
+$("btnImport").onclick = () => $("fileImport").click();
+$("fileImport").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { map = fromJson(JSON.parse(await f.text())); KEYS.forEach(k => dirty.add(k)); render(); log("Importiert: " + f.name); }
+  catch (err) { alert("Import fehlgeschlagen: " + err.message); }
+  e.target.value = "";
+};
+if (!navigator.bluetooth) {
+  const h = $("hint"); h.classList.add("warn");
+  h.innerHTML += "<br><b>Dieser Browser unterstützt kein Web Bluetooth.</b> Bearbeiten und Exportieren geht trotzdem; zum Verbinden Chrome/Edge (PC, Android) oder auf dem iPhone die App „Bluefy“ nutzen.";
+}
+render();
+</script>
+</body>
+</html>

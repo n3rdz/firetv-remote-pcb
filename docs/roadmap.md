@@ -8,6 +8,9 @@
 - [ ] Testaufbau bestellen: Seeed XIAO nRF52840, IR-LED 940 nm, IR-Empfänger (TSOP38238/VS1838B)
 
 ## Phase 1 – Testaufbau (XIAO)
+- [x] Test-Firmware 0.1.0 (BLE-HID, BTHome, IR senden/anlernen, Keymap, Konfig-Service)
+- [x] Webinterface-Prototyp
+- [x] Hardware-Konzept, Protokoll-Doku, HA-Beispiele
 - [ ] Pairing als BLE-Fernbedienung am Fire TV 4K Max
 - [ ] Steuerkreuz / OK / Zurück / Home / Menü / Medientasten testen
 - [ ] BTHome-Pakete kommen über Shelly in HA an
@@ -20,6 +23,9 @@
 - [ ] Bestellung bei JLCPCB
 
 ## Phase 3 – Firmware & Webinterface
-- [ ] Keymap-Engine, Flash-Speicher, DFU
-- [ ] Konfigurations-GATT-Service
-- [ ] Webinterface (Web Bluetooth)
+- [x] Keymap-Engine, Flash-Speicher
+- [ ] DFU-Update per Bluetooth
+- [x] Konfigurations-GATT-Service (Prototyp)
+- [x] Webinterface (Prototyp)
+- [ ] Absicherung des Konfig-Service
+- [ ] Tiefschlaf + Batteriemessung

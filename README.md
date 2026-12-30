@@ -6,8 +6,19 @@ IR-Befehl (TV/Sonos) oder Home-Assistant-Taste (BTHome). Konfiguration über ein
 
 ## Status
 
-Phase 0 – Anforderungen & Testaufbau. Siehe [docs/anforderungen.md](docs/anforderungen.md)
-und [docs/roadmap.md](docs/roadmap.md).
+Phase 0/1 – Test-Firmware und Webinterface fertig, warten auf Testaufbau und Scans.
+
+| Dokument | Inhalt |
+|---|---|
+| [docs/anforderungen.md](docs/anforderungen.md) | Anforderungen |
+| [docs/roadmap.md](docs/roadmap.md) | Phasen und Stand |
+| [docs/protokoll.md](docs/protokoll.md) | Keymap-, BTHome- und Konfigurationsprotokoll |
+| [docs/hardware-konzept.md](docs/hardware-konzept.md) | Hardware-Konzept und Bauteilkandidaten |
+| [docs/home-assistant.md](docs/home-assistant.md) | Einrichtung und Beispiel-Automation |
+| [firmware/README.md](firmware/README.md) | Testaufbau, Verdrahtung, Flashen, Testplan |
+| [docs/testprotokoll.md](docs/testprotokoll.md) | Vorlage für die Testergebnisse |
+
+**Schnellstart:** `firmware/bin/xiao-test-0.1.0.uf2` auf den XIAO ziehen, `webconfig/index.html` in Chrome öffnen.
 
 ## Struktur
 
