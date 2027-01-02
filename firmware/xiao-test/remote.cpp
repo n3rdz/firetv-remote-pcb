@@ -164,22 +164,59 @@ bool keymapSave() {
 }
 
 // ---------------------------------------------------------------------------
+// BTHome-Werbung direkt über den SoftDevice.
+// Grund: Bluefruit (BLEAdvertising::_start) merkt sich die Datenlänge in einer
+// static-Struktur nur beim ersten Start – spätere, andere Pakete würden abgeschnitten.
+static uint8_t rawAdv[BLE_GAP_ADV_SET_DATA_SIZE_MAX];
+static uint8_t rawScanRsp[BLE_GAP_ADV_SET_DATA_SIZE_MAX];
+static ble_gap_adv_data_t rawAdvData;
+
+bool startBtHomeAdvertising() {
+  uint8_t n = 0;
+  rawAdv[n++] = bthomeLen + 1;
+  rawAdv[n++] = BLE_GAP_AD_TYPE_SERVICE_DATA;
+  memcpy(rawAdv + n, bthomeBuf, bthomeLen); n += bthomeLen;
+
+  const char* name = DEVICE_NAME;
+  uint8_t nl = strlen(name), m = 0;
+  rawScanRsp[m++] = nl + 1;
+  rawScanRsp[m++] = BLE_GAP_AD_TYPE_COMPLETE_LOCAL_NAME;
+  memcpy(rawScanRsp + m, name, nl); m += nl;
+
+  rawAdvData.adv_data.p_data = rawAdv;          rawAdvData.adv_data.len = n;
+  rawAdvData.scan_rsp_data.p_data = rawScanRsp; rawAdvData.scan_rsp_data.len = m;
+
+  ble_gap_adv_params_t p;
+  memset(&p, 0, sizeof(p));
+  p.properties.type = BLE_GAP_ADV_TYPE_NONCONNECTABLE_SCANNABLE_UNDIRECTED;
+  p.interval = 32;          // 20 ms
+  p.duration = 0;           // wir stoppen selbst
+  p.filter_policy = BLE_GAP_ADV_FP_ANY;
+  p.primary_phy = BLE_GAP_PHY_1MBPS;
+
+  uint8_t hdl = 0;          // einziger Advertising-Set-Handle des SoftDevice (von Bluefruit angelegt)
+  uint32_t err = sd_ble_gap_adv_set_configure(&hdl, &rawAdvData, &p);
+  if (err == NRF_SUCCESS) err = sd_ble_gap_adv_start(hdl, BLE_CONN_CFG_TAG_DEFAULT);
+  if (err != NRF_SUCCESS) { Serial.printf("! BTHome-Werbung fehlgeschlagen (Fehler 0x%lX)\n", (unsigned long)err); return false; }
+  return true;
+}
+
+// ---------------------------------------------------------------------------
 // Advertising: Fire-TV-Kopplung, BTHome-Burst oder Konfigmodus
+bool rawAdvRunning = false;
+
 void applyAdvertising() {
   advDirty = false;
   BLEAdvertising& adv = Bluefruit.Advertising;
   adv.stop();
+  if (rawAdvRunning) { sd_ble_gap_adv_stop(0); rawAdvRunning = false; }
   adv.clearData();
   Bluefruit.ScanResponse.clearData();
   adv.restartOnDisconnect(false);
 
   if (bthomeUntil) {
     // ohne Flags (bei nicht verbindbarer Werbung erlaubt) -> 31 Byte für 12 Tasten
-    adv.setType(BLE_GAP_ADV_TYPE_NONCONNECTABLE_SCANNABLE_UNDIRECTED);
-    adv.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, bthomeBuf, bthomeLen);
-    Bluefruit.ScanResponse.addName();
-    adv.setInterval(32, 32);   // 20 ms
-    adv.start(0);
+    rawAdvRunning = startBtHomeAdvertising();
     return;
   }
 
@@ -491,7 +528,7 @@ void setup() {
   cfgInfo.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
   cfgInfo.setFixedLen(5);
   cfgInfo.begin();
-  const uint8_t info[5] = { 0, 1, 1, K_COUNT, HA_BUTTON_COUNT };  // Version 0.1.1
+  const uint8_t info[5] = { 0, 1, 2, K_COUNT, HA_BUTTON_COUNT };  // Version 0.1.2
   cfgInfo.write(info, 5);
 
   applyAdvertising();

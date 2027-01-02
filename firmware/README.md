@@ -26,7 +26,7 @@ Achtung: Die Pin-Reihenfolge ist auf den Modulen unterschiedlich – nach Beschr
 ### Flashen ohne eigene Toolchain
 
 1. XIAO per USB-C anschließen, **zweimal schnell Reset** drücken → Laufwerk `XIAO-SENSE`/`XIAO-BOOT` erscheint.
-2. `bin/xiao-test-0.1.1.uf2` auf das Laufwerk ziehen. Fertig.
+2. `bin/xiao-test-0.1.2.uf2` auf das Laufwerk ziehen. Fertig.
 
 ### Selbst bauen (Arduino-IDE)
 

@@ -1,6 +1,6 @@
 # Testprotokoll XIAO-Testaufbau
 
-Datum: · Firmware: 0.1.1
+Datum: · Firmware: 0.1.2
 
 | # | Test | Ergebnis | Notiz |
 |---|---|---|---|

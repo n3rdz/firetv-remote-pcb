@@ -1,7 +1,7 @@
 // Hardware- und Verhaltenseinstellungen für den Testaufbau (Seeed XIAO nRF52840)
 #pragma once
 
-#define FW_VERSION       "0.1.1"
+#define FW_VERSION       "0.1.2"
 #define DEVICE_NAME      "n3rdz Remote"
 
 // --- Pins Testaufbau -------------------------------------------------------
