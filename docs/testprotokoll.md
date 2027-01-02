@@ -4,11 +4,11 @@ Datum: 2027-01-02 · Firmware: 0.1.2
 
 | # | Test | Ergebnis | Notiz |
 |---|---|---|---|
-| 1 | Fire TV koppelt mit „n3rdz Remote“ | | |
-| 2 | Hoch/Runter/Links/Rechts/OK | | |
-| 3 | Zurück / Home / Menü | | |
-| 4 | Play/Pause / Spulen | | |
-| 5 | Halten zum Scrollen (`hold down 1500`) | | |
+| 1 | Fire TV koppelt mit „n3rdz Remote“ | ✅ | ohne PIN, Fire TV 4K Max Gen 1 |
+| 2 | Hoch/Runter/Links/Rechts/OK | ✅ | |
+| 3 | Zurück / Home / Menü | ✅ | |
+| 4 | Play/Pause / Spulen | ✅ | |
+| 5 | Halten zum Scrollen (`hold down 1500`) | ✅ | |
 | 6 | Nach Neustart der Fernbedienung verbindet sich das Fire TV wieder | | |
 | 7 | BTHome-Gerät erscheint in HA | ✅ | „n3rdz Remote C218“, Adresse DA:1C:BA:0F:C2:18; erst ab 0.1.2 (Bluefruit-Längenfehler behoben) |
 | 8 | press / long_press / double_press kommen an | ✅ | |
