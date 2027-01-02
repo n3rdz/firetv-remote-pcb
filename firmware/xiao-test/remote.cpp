@@ -81,6 +81,13 @@ NRF_PWM_Type* const IR_PWM = NRF_PWM3;
 void irHwInit() {
   pinMode(PIN_IR_LED, OUTPUT);
   digitalWrite(PIN_IR_LED, LOW);  // Ruhepegel, wenn die PWM steht
+  // High Drive (H0H1): deutlich mehr Strom für die IR-LED als im Standardmodus
+  uint32_t pin = g_ADigitalPinMap[PIN_IR_LED];
+  NRF_GPIO_Type* port = pin < 32 ? NRF_P0 : NRF_P1;
+  port->PIN_CNF[pin & 31] = (GPIO_PIN_CNF_DIR_Output << GPIO_PIN_CNF_DIR_Pos) |
+                            (GPIO_PIN_CNF_INPUT_Disconnect << GPIO_PIN_CNF_INPUT_Pos) |
+                            (GPIO_PIN_CNF_PULL_Disabled << GPIO_PIN_CNF_PULL_Pos) |
+                            (GPIO_PIN_CNF_DRIVE_H0H1 << GPIO_PIN_CNF_DRIVE_Pos);
 }
 
 void irHwSend() {
@@ -440,7 +447,8 @@ void printHelp() {
     "  battery                          Batteriestand an HA senden\n"
     "  ir <adresse> <befehl>            Samsung-IR senden, z. B. ir 0x0707 0x07\n"
     "  nec <adresse> <befehl>           NEC-IR senden\n"
-    "  learn on|off                     IR-Anlernen\n"
+    "  learn on|off                     IR-Anlernen (pausiert Bluetooth bis 30 s)\n"
+    "  irtest                           IR senden + mit eigenem Empfänger prüfen\n"
     "  config on|off                    Konfigmodus fürs Webinterface\n"
     "  map                              Belegung als JSON ausgeben\n"
     "  save | defaults                  Belegung speichern / Standard laden\n"
@@ -454,6 +462,31 @@ uint8_t evByName(const char* s) {
   if (!strcmp(s, "double")) return EV_DOUBLE;
   if (!strcmp(s, "long")) return EV_LONG;
   return EV_PRESS;
+}
+
+// Selbsttest: Samsung-Power senden und mit dem eigenen Empfänger prüfen
+void irSelfTest() {
+  bool wasLearning = irLearning;
+  if (!wasLearning) setLearning(true, true);
+  delay(100);
+  IrReceiver.resume();
+  irEncodeSamsung(irSeq, samsung::ADDR, samsung::POWER);
+  irHwSend();
+  uint32_t t0 = millis();
+  bool got = false;
+  while (millis() - t0 < 300) {
+    if (IrReceiver.decode()) { got = true; break; }
+    yield();
+  }
+  if (!got) Serial.println("! irtest: nichts empfangen – Verkabelung Sender/Empfänger prüfen");
+  else {
+    IRData& d = IrReceiver.decodedIRData;
+    bool ok = d.protocol == SAMSUNG && (d.address == 0x07 || d.address == 0x0707) && d.command == samsung::POWER;
+    Serial.printf(ok ? "> irtest OK: Samsung 0x0707 0x02 korrekt empfangen\n" : "! irtest: falsches Signal empfangen: ");
+    if (!ok) IrReceiver.printIRResultShort(&Serial);
+    IrReceiver.resume();
+  }
+  if (!wasLearning) setLearning(false);
 }
 
 void handleLine(char* line) {
@@ -491,6 +524,7 @@ void handleLine(char* line) {
     irSend(a);
     Serial.println("> IR gesendet");
   }
+  else if (!strcmp(cmd, "irtest")) irSelfTest();
   else if (!strcmp(cmd, "battery")) { bthomeSendBattery(); Serial.println("> Batteriestand gesendet"); }
   else if (!strcmp(cmd, "learn") && a1) {
     if (!strcmp(a1, "on")) { setLearning(true, true); Serial.println("  (endet nach 30 s oder mit 'learn off')"); }
@@ -544,10 +578,13 @@ void pollIrLearn() {
   IRData& d = IrReceiver.decodedIRData;
   if (!(d.flags & IRDATA_FLAGS_IS_REPEAT)) {
     uint8_t proto = d.protocol == SAMSUNG ? A_IR_SAMSUNG : d.protocol == NEC ? A_IR_NEC : 0;
+    uint16_t addr = d.address;
+    if (proto == A_IR_SAMSUNG && addr <= 0xFF) addr |= addr << 8;  // IRremote kürzt 0x0707 auf 0x07
     Serial.print("> IR empfangen: ");
     IrReceiver.printIRResultShort(&Serial);
     if (!proto) Serial.println("  (Protokoll wird noch nicht zum Senden unterstützt)");
-    uint8_t r[5] = { 0x84, proto, (uint8_t)d.command, (uint8_t)(d.address & 0xFF), (uint8_t)(d.address >> 8) };
+    else Serial.printf("  -> zum Senden: %s 0x%04X 0x%02X\n", proto == A_IR_SAMSUNG ? "ir" : "nec", addr, d.command);
+    uint8_t r[5] = { 0x84, proto, (uint8_t)d.command, (uint8_t)(addr & 0xFF), (uint8_t)(addr >> 8) };
     respond(r, 5);
   }
   IrReceiver.resume();
@@ -596,7 +633,7 @@ void setup() {
   cfgInfo.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
   cfgInfo.setFixedLen(5);
   cfgInfo.begin();
-  const uint8_t info[5] = { 0, 1, 3, K_COUNT, HA_BUTTON_COUNT };  // Version 0.1.3
+  const uint8_t info[5] = { 0, 1, 4, K_COUNT, HA_BUTTON_COUNT };  // Version 0.1.4
   cfgInfo.write(info, 5);
 
   applyAdvertising();
