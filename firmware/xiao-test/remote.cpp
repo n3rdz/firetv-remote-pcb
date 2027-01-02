@@ -192,7 +192,7 @@ void applyAdvertising() {
   adv.addTxPower();
   adv.addAppearance(BLE_APPEARANCE_HID_KEYBOARD);
   adv.addService(blehid);
-  Bluefruit.ScanResponse.addName();
+  adv.addName();  // im Werbepaket selbst, damit passive Scanner (Shelly) den Namen sehen
   adv.setInterval(32, 244);
   adv.setFastTimeout(30);
   adv.start(0);
@@ -323,6 +323,12 @@ void printKeymap() {
   Serial.println("}}");
 }
 
+void printAddress() {
+  uint8_t mac[6];
+  Bluefruit.getAddr(mac);
+  Serial.printf("Bluetooth-Adresse: %02X:%02X:%02X:%02X:%02X:%02X\n", mac[5], mac[4], mac[3], mac[2], mac[1], mac[0]);
+}
+
 void printHelp() {
   Serial.println(
     "Befehle:\n"
@@ -393,6 +399,7 @@ void handleLine(char* line) {
     Serial.printf("Firmware %s | Fire TV: %s | Webinterface: %s | Konfigmodus: %s | IR-Anlernen: %s\n",
       FW_VERSION, hidConn != BLE_CONN_HANDLE_INVALID ? "verbunden" : "-",
       cfgConn != BLE_CONN_HANDLE_INVALID ? "verbunden" : "-", configMode ? "an" : "aus", irLearning ? "an" : "aus");
+    printAddress();
   }
   else Serial.println("! unbekannter Befehl – 'help' zeigt alle");
 }
@@ -402,8 +409,10 @@ void pollSerial() {
   static uint8_t n = 0;
   while (Serial.available()) {
     char c = Serial.read();
-    if (c == '\r') continue;
-    if (c == '\n') { buf[n] = 0; handleLine(buf); n = 0; }
+    if (c == '\r' || c == '\n') {  // CR, LF oder CRLF beenden eine Zeile
+      if (n > 0) { buf[n] = 0; handleLine(buf); n = 0; }
+      continue;
+    }
     else if (n < sizeof(buf) - 1) buf[n++] = c;
   }
 }
@@ -482,11 +491,12 @@ void setup() {
   cfgInfo.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
   cfgInfo.setFixedLen(5);
   cfgInfo.begin();
-  const uint8_t info[5] = { 0, 1, 0, K_COUNT, HA_BUTTON_COUNT };  // Version 0.1.0
+  const uint8_t info[5] = { 0, 1, 1, K_COUNT, HA_BUTTON_COUNT };  // Version 0.1.1
   cfgInfo.write(info, 5);
 
   applyAdvertising();
   Serial.println("n3rdz Fire TV Remote – Test-Firmware " FW_VERSION " – 'help' für Befehle");
+  printAddress();
 }
 
 void loop() {
