@@ -20,7 +20,7 @@ Phase 0/1 – Test-Firmware und Webinterface fertig, warten auf Testaufbau und S
 | [firmware/README.md](firmware/README.md) | Testaufbau, Verdrahtung, Flashen, Testplan |
 | [docs/testprotokoll.md](docs/testprotokoll.md) | Vorlage für die Testergebnisse |
 
-**Schnellstart:** `firmware/bin/xiao-test-0.1.2.uf2` auf den XIAO ziehen, `webconfig/index.html` in Chrome öffnen.
+**Schnellstart:** `firmware/bin/xiao-test-0.1.3.uf2` auf den XIAO ziehen, `webconfig/index.html` in Chrome öffnen.
 
 ## Struktur
 

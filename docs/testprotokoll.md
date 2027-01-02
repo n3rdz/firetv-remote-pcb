@@ -1,6 +1,6 @@
 # Testprotokoll XIAO-Testaufbau
 
-Datum: 2027-01-02 · Firmware: 0.1.2
+Datum: 2027-01-02 · Firmware: 0.1.3
 
 | # | Test | Ergebnis | Notiz |
 |---|---|---|---|

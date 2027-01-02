@@ -18,6 +18,7 @@
 #include "keymap.h"
 #include "bthome.h"
 #include "gesture.h"
+#include "irencode.h"
 #include <IRremote.hpp>
 
 using namespace Adafruit_LittleFS_Namespace;
@@ -64,16 +65,58 @@ uint8_t  bthomeBuf[32];
 uint8_t  bthomeLen = 0;
 
 bool     irLearning = false;
+bool     bleSuspended = false;   // Bluetooth pausiert (IR-Anlernen)
+uint32_t learnUntil = 0;
 int8_t   irRepeatKey = -1;
 Action   irRepeatAction;
 uint32_t irLastSend = 0;
 uint32_t comboStart = 0;
 
 // ---------------------------------------------------------------------------
+// IR senden per PWM-Hardware (EasyDMA): das komplette Telegramm läuft ohne CPU,
+// Bluetooth-Interrupts können das Timing nicht mehr stören.
+static IrSeq irSeq;
+NRF_PWM_Type* const IR_PWM = NRF_PWM3;
+
+void irHwInit() {
+  pinMode(PIN_IR_LED, OUTPUT);
+  digitalWrite(PIN_IR_LED, LOW);  // Ruhepegel, wenn die PWM steht
+}
+
+void irHwSend() {
+  if (irSeq.overflow || irSeq.len == 0) { Serial.println("! IR-Sequenz zu lang"); return; }
+  IR_PWM->PSEL.OUT[0] = g_ADigitalPinMap[PIN_IR_LED];
+  IR_PWM->PSEL.OUT[1] = IR_PWM->PSEL.OUT[2] = IR_PWM->PSEL.OUT[3] = 0xFFFFFFFFUL;
+  IR_PWM->ENABLE = 1;
+  IR_PWM->MODE = PWM_MODE_UPDOWN_Up;
+  IR_PWM->PRESCALER = PWM_PRESCALER_PRESCALER_DIV_1;
+  IR_PWM->COUNTERTOP = IR_PWM_TOP;
+  IR_PWM->LOOP = 0;
+  IR_PWM->DECODER = (PWM_DECODER_LOAD_Common << PWM_DECODER_LOAD_Pos) | (PWM_DECODER_MODE_RefreshCount << PWM_DECODER_MODE_Pos);
+  IR_PWM->SEQ[0].PTR = (uint32_t)irSeq.buf;
+  IR_PWM->SEQ[0].CNT = irSeq.len;
+  IR_PWM->SEQ[0].REFRESH = 0;
+  IR_PWM->SEQ[0].ENDDELAY = 0;
+  IR_PWM->EVENTS_SEQEND[0] = 0;
+  IR_PWM->EVENTS_STOPPED = 0;
+  IR_PWM->TASKS_SEQSTART[0] = 1;
+  uint32_t t0 = millis();
+  while (!IR_PWM->EVENTS_SEQEND[0] && millis() - t0 < 200) yield();
+  IR_PWM->TASKS_STOP = 1;
+  t0 = millis();
+  while (!IR_PWM->EVENTS_STOPPED && millis() - t0 < 10) yield();
+  IR_PWM->ENABLE = 0;
+  IR_PWM->PSEL.OUT[0] = 0xFFFFFFFFUL;
+  digitalWrite(PIN_IR_LED, LOW);
+}
+
+// ---------------------------------------------------------------------------
 // Aktionen ausführen
 void irSend(const Action& a) {
-  if (a.type == A_IR_SAMSUNG) IrSender.sendSamsung(a.p2, a.p1, 0);
-  else if (a.type == A_IR_NEC) IrSender.sendNEC(a.p2, a.p1, 0);
+  if (a.type == A_IR_SAMSUNG) irEncodeSamsung(irSeq, a.p2, a.p1);
+  else if (a.type == A_IR_NEC) irEncodeNec(irSeq, a.p2, a.p1);
+  else return;
+  irHwSend();
   if (irLearning) IrReceiver.resume();  // eigenes Signal ignorieren
 }
 
@@ -207,6 +250,7 @@ bool rawAdvRunning = false;
 
 void applyAdvertising() {
   advDirty = false;
+  if (bleSuspended) return;
   BLEAdvertising& adv = Bluefruit.Advertising;
   adv.stop();
   if (rawAdvRunning) { sd_ble_gap_adv_stop(0); rawAdvRunning = false; }
@@ -279,8 +323,27 @@ void respond(const uint8_t* data, uint16_t len) {
 }
 void respondStatus(uint8_t cmd, uint8_t status) { uint8_t r[3] = { 0x82, cmd, status }; respond(r, 3); }
 
-void setLearning(bool on) {
+// Für sauberes Anlernen pausiert Bluetooth (der Funk-Stack stört die Software-Messung).
+const uint32_t LEARN_TIMEOUT_MS = 30000;
+
+void suspendBle() {
+  bleSuspended = true;
+  Bluefruit.Advertising.stop();
+  sd_ble_gap_adv_stop(0);
+  if (hidConn != BLE_CONN_HANDLE_INVALID) Bluefruit.disconnect(hidConn);
+  if (cfgConn != BLE_CONN_HANDLE_INVALID) Bluefruit.disconnect(cfgConn);
+  Serial.println("* Bluetooth pausiert (Fire TV verbindet sich danach wieder)");
+}
+void resumeBle() {
+  if (!bleSuspended) return;
+  bleSuspended = false;
+  advDirty = true;
+  Serial.println("* Bluetooth wieder aktiv");
+}
+
+void setLearning(bool on, bool pauseBle = false) {
   irLearning = on;
+  if (on && pauseBle) { suspendBle(); learnUntil = millis() + LEARN_TIMEOUT_MS; }
   if (on) {
     digitalWrite(PIN_IR_PWR, HIGH);
     delay(50);
@@ -290,6 +353,8 @@ void setLearning(bool on) {
     IrReceiver.stop();
     digitalWrite(PIN_IR_PWR, LOW);
     Serial.println("* IR-Anlernen AUS");
+    learnUntil = 0;
+    resumeBle();
   }
 }
 
@@ -427,7 +492,10 @@ void handleLine(char* line) {
     Serial.println("> IR gesendet");
   }
   else if (!strcmp(cmd, "battery")) { bthomeSendBattery(); Serial.println("> Batteriestand gesendet"); }
-  else if (!strcmp(cmd, "learn") && a1) setLearning(!strcmp(a1, "on"));
+  else if (!strcmp(cmd, "learn") && a1) {
+    if (!strcmp(a1, "on")) { setLearning(true, true); Serial.println("  (endet nach 30 s oder mit 'learn off')"); }
+    else setLearning(false);
+  }
   else if (!strcmp(cmd, "config") && a1) setConfigMode(!strcmp(a1, "on"));
   else if (!strcmp(cmd, "map")) printKeymap();
   else if (!strcmp(cmd, "save")) Serial.println(keymapSave() ? "> gespeichert" : "! Speichern fehlgeschlagen");
@@ -499,7 +567,7 @@ void setup() {
   InternalFS.begin();
   if (!keymapLoad()) keymapDefaults(keymap);
 
-  IrSender.begin(PIN_IR_LED);
+  irHwInit();
 
   Bluefruit.begin(2, 0);  // 2 Verbindungen: Fire TV + Webinterface
   Bluefruit.setTxPower(4);
@@ -528,7 +596,7 @@ void setup() {
   cfgInfo.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
   cfgInfo.setFixedLen(5);
   cfgInfo.begin();
-  const uint8_t info[5] = { 0, 1, 2, K_COUNT, HA_BUTTON_COUNT };  // Version 0.1.2
+  const uint8_t info[5] = { 0, 1, 3, K_COUNT, HA_BUTTON_COUNT };  // Version 0.1.3
   cfgInfo.write(info, 5);
 
   applyAdvertising();
@@ -547,7 +615,8 @@ void loop() {
     irSend(irRepeatAction); irLastSend = now;
   }
   if (bthomeUntil && (int32_t)(now - bthomeUntil) >= 0) { bthomeUntil = 0; advDirty = true; }
-  if (!bthomeUntil && (lastBatteryReport == 0 || now - lastBatteryReport >= BATTERY_REPORT_MS)) bthomeSendBattery();
+  if (!bleSuspended && !bthomeUntil && (lastBatteryReport == 0 || now - lastBatteryReport >= BATTERY_REPORT_MS)) bthomeSendBattery();
+  if (learnUntil && (int32_t)(now - learnUntil) >= 0) setLearning(false);
   if (configMode && (int32_t)(now - configModeUntil) >= 0) setConfigMode(false);
   if (advDirty) applyAdvertising();
   delay(2);

@@ -26,7 +26,7 @@ Achtung: Die Pin-Reihenfolge ist auf den Modulen unterschiedlich – nach Beschr
 ### Flashen ohne eigene Toolchain
 
 1. XIAO per USB-C anschließen, **zweimal schnell Reset** drücken → Laufwerk `XIAO-SENSE`/`XIAO-BOOT` erscheint.
-2. `bin/xiao-test-0.1.2.uf2` auf das Laufwerk ziehen. Fertig.
+2. `bin/xiao-test-0.1.3.uf2` auf das Laufwerk ziehen. Fertig.
 
 ### Selbst bauen (Arduino-IDE)
 
@@ -65,5 +65,6 @@ Ergebnisse bitte in `docs/testprotokoll.md` festhalten.
 ## Bekannte Grenzen des Testaufbaus
 
 - Kein Tiefschlaf und keine Batteriemessung (kommt mit der eigenen Platine).
-- IR wird per Software moduliert; bei laufender BLE-Verbindung kann das Timing leicht schwanken.
+- IR-Senden läuft über die PWM-Hardware (exaktes 38-kHz-Timing, unabhängig von Bluetooth).
+- IR-Anlernen misst per Software; seriell (`learn on`) pausiert Bluetooth dafür bis zu 30 s. Über das Webinterface ist Anlernen noch unzuverlässig (DMA-Aufzeichnung geplant).
 - Die Konfig-Kennungen sind im Konfigmodus ohne Kopplung beschreibbar.

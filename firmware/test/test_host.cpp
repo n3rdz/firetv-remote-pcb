@@ -6,6 +6,7 @@
 #include "keymap.h"
 #include "bthome.h"
 #include "gesture.h"
+#include "irencode.h"
 
 struct Ev { char kind; uint8_t key; uint8_t type; uint8_t p1; uint16_t p2; };
 static std::vector<Ev> evs;
@@ -61,6 +62,29 @@ int main() {
   g.press(K_APP1, 3000); g.tick(3499); assert(evs.empty());
   g.tick(3500); assert(evs.size() == 1 && evs[0].p2 == EV_LONG);
   g.release(K_APP1, 4000); g.tick(5000); assert(evs.size() == 1);
+
+  // --- IR-Kodierung ---
+  static IrSeq seq;
+  irEncodeSamsung(seq, 0x0707, 0x02);
+  assert(!seq.overflow);
+  // Kopf: 4500 us Markierung = 171 Perioden
+  for (int i = 0; i < 171; i++) assert(seq.buf[i] == IR_PWM_MARK);
+  assert(seq.buf[171] == IR_PWM_SPACE);
+  // Dauer grob: Kopf 9 ms + 32 Bits + Stopp + Ruhe -> 60..90 ms
+  double ms = seq.len * 1000.0 / 38000.0;
+  assert(ms > 60 && ms < 90);
+  // Bits zählen: Anzahl Markierungs-Blöcke = Kopf + 32 + Stopp = 34
+  int marks = 0; for (int i = 0; i < seq.len; i++) if (seq.buf[i] == IR_PWM_MARK && (i == 0 || seq.buf[i-1] != IR_PWM_MARK)) marks++;
+  assert(marks == 34);
+  // Datenwort rekonstruieren (Pause > 1 ms = 1)
+  uint32_t data = 0; int bit = -1, run = 0; bool inSpace = false;
+  for (int i = 171; i < seq.len; i++) {
+    if (seq.buf[i] == IR_PWM_SPACE) { run++; inSpace = true; }
+    else if (inSpace) { if (bit >= 0 && bit < 32 && run * 26.3 > 1000) data |= 1UL << bit; bit++; run = 0; inSpace = false; }
+  }
+  assert(data == (0x0707u | (0x02u << 16) | (0xFDu << 24)));
+  irEncodeNec(seq, 0x04, 0x08);
+  assert(!seq.overflow && seq.len < IR_SEQ_MAX);
 
   puts("Alle Tests bestanden.");
   return 0;
