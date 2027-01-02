@@ -9,7 +9,7 @@ Datum: 2027-01-02 · Firmware: 0.1.2
 | 3 | Zurück / Home / Menü | ✅ | |
 | 4 | Play/Pause / Spulen | ✅ | |
 | 5 | Halten zum Scrollen (`hold down 1500`) | ✅ | |
-| 6 | Nach Neustart der Fernbedienung verbindet sich das Fire TV wieder | | |
+| 6 | Nach Neustart der Fernbedienung verbindet sich das Fire TV wieder | ✅ | |
 | 7 | BTHome-Gerät erscheint in HA | ✅ | „n3rdz Remote C218“, Adresse DA:1C:BA:0F:C2:18; erst ab 0.1.2 (Bluefruit-Längenfehler behoben) |
 | 8 | press / long_press / double_press kommen an | ✅ | |
 | 9 | Welcher Shelly empfängt (HA → Bluetooth → Werbung) | ✅ | ESPHome-Proxy im Büro (24:58:7C:5C:99:CE), 8 Adapter online |
