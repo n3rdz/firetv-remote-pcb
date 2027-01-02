@@ -1,6 +1,6 @@
 # Testprotokoll XIAO-Testaufbau
 
-Datum: · Firmware: 0.1.2
+Datum: 2027-01-02 · Firmware: 0.1.2
 
 | # | Test | Ergebnis | Notiz |
 |---|---|---|---|
@@ -10,14 +10,14 @@ Datum: · Firmware: 0.1.2
 | 4 | Play/Pause / Spulen | | |
 | 5 | Halten zum Scrollen (`hold down 1500`) | | |
 | 6 | Nach Neustart der Fernbedienung verbindet sich das Fire TV wieder | | |
-| 7 | BTHome-Gerät erscheint in HA | | |
-| 8 | press / long_press / double_press kommen an | | |
-| 9 | Welcher Shelly empfängt (HA → Bluetooth → Werbung) | | |
+| 7 | BTHome-Gerät erscheint in HA | ✅ | „n3rdz Remote C218“, Adresse DA:1C:BA:0F:C2:18; erst ab 0.1.2 (Bluefruit-Längenfehler behoben) |
+| 8 | press / long_press / double_press kommen an | ✅ | |
+| 9 | Welcher Shelly empfängt (HA → Bluetooth → Werbung) | ✅ | ESPHome-Proxy im Büro (24:58:7C:5C:99:CE), 8 Adapter online |
 | 10 | Samsung-TV: Ein/Aus, Lauter, Leiser, Stumm | | |
 | 11 | Sonos reagiert auf Samsung-Lautstärke | | |
 | 12 | IR-Codes angelernt (Gerät, Taste, Protokoll, Adresse, Befehl) | | |
 | 13 | Webinterface verbindet, liest und speichert Belegung | | |
 | 14 | IR-Reichweite (m) mit/ohne MOSFET | | |
-| 15 | Alle 12 HA-Tasten + Batteriestand kommen an (`ha 12 press`, `battery`) | | |
+| 15 | Alle 12 HA-Tasten + Batteriestand kommen an (`ha 12 press`, `battery`) | ✅ | 12 Ereignis-Entitäten + Batterie |
 | 16 | Mehr als 12 HA-Tasten: erweiterte Werbung (BT 5) über Shelly empfangbar? | | |
 | 17 | Mehr als 12 HA-Tasten: zweite BTHome-Identität neben Fire-TV-Verbindung stabil? | | |
